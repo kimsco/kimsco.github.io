@@ -8809,7 +8809,7 @@ document.addEventListener('dragstart', event => {
   event.preventDefault();
 });
 </script>
-<link rel="stylesheet" href="/css/settings.css?v=1.0.361">
+<link rel="stylesheet" href="/css/settings.css?v=1.0.362">
 </head>
 
 <body style="background-color:#000000;">
@@ -10576,7 +10576,8 @@ window.__bootSplashDonePromise = new Promise(function(resolveBootSplashDone){
       <section class="settings-group" aria-labelledby="navAboutLabel">
         <h2 id="navAboutLabel" class="settings-section-label">To the Top</h2>
         <div class="settings-card">
-          <button id="navWhoForBtn" class="nav-drawer-item settings-item settings-item--single"><span class="settings-item-label"><span class="nav-menu-copy"><span>WHO IS TTT FOR?</span></span></span><span class="settings-chevron" aria-hidden="true">›</span></button>
+          <button id="navMemberListBtn" class="nav-drawer-item settings-item nav-v2-members"><span class="settings-item-label"><span class="nav-menu-copy"><span>회원 명단</span></span></span><span class="settings-chevron" aria-hidden="true">›</span></button>
+          <button id="navWhoForBtn" class="nav-drawer-item settings-item"><span class="settings-item-label"><span class="nav-menu-copy"><span>WHO IS TTT FOR?</span></span></span><span class="settings-chevron" aria-hidden="true">›</span></button>
         </div>
       </section>
       <div hidden>
@@ -10596,6 +10597,20 @@ window.__bootSplashDonePromise = new Promise(function(resolveBootSplashDone){
    <span id="todayRecordsCount" class="today-record-count"></span>
   </header>
   <div id="todayRecordsBody"><ul id="todayRecordsList" class="today-record-list"></ul></div>
+ </div>
+</div>
+
+<!-- 🔥 실험실 "회원 관리" 토글 켜면 메뉴 드로어에 뜨는 "회원 명단" — 정적으로 박아둔
+     데이터만 보여주는 화면(Firestore 조회 없음). #todayRecordsOverlay와 완전히 같은
+     구조/스타일 재사용(아래 settings.css에서 같은 id 그룹으로 스타일 공유) -->
+<div id="memberListOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="memberListTitle" tabindex="-1">
+ <div id="memberListScreen">
+  <header class="today-records-header">
+   <button id="memberListBack" type="button" class="bw-menu-header-close" aria-label="뒤로가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+   <h1 id="memberListTitle">회원 명단</h1>
+   <span id="memberListCount" class="today-record-count"></span>
+  </header>
+  <div id="memberListBody"><ol id="memberListUl" class="member-list"></ol></div>
  </div>
 </div>
 
@@ -10860,6 +10875,10 @@ window.__bootSplashDonePromise = new Promise(function(resolveBootSplashDone){
    <div class="settings-item settings-item--single" style="justify-content:space-between;">
     <span class="settings-item-label">버전 2 메뉴</span>
     <div id="menuV2Toggle" class="toggle-switch settings-glass-toggle"></div>
+   </div>
+   <div class="settings-item settings-item--single" style="justify-content:space-between;">
+    <span class="settings-item-label">회원 관리</span>
+    <div id="memberMgmtToggle" class="toggle-switch settings-glass-toggle"></div>
    </div>
   </div>
  </div>
@@ -13632,7 +13651,7 @@ const settingsHeaderName = document.getElementById("settingsHeaderName");
 const settingsHeaderSub = document.getElementById("settingsHeaderSub");
 
 /* ✅ 앱 버전 정의 — 의미 있는 수정/배포마다 올림(설정 화면에서 "최신 버전 받았는지" 확인용) */
-const APP_VERSION = "1.0.374";
+const APP_VERSION = "1.0.375";
 window.__startupUpdateReady=window.__prepareStartupUpdate(APP_VERSION);
 const appVersionDisplay = document.getElementById("appVersionDisplay");
 if (appVersionDisplay) {
@@ -16894,6 +16913,19 @@ applyMenuV2(menuV2Enabled);
 menuV2Toggle.addEventListener('click',()=>{
   applyMenuV2(!menuV2Enabled);
   try{localStorage.setItem('ttt_menu_v2',String(menuV2Enabled));}catch(e){}
+});
+const memberMgmtToggle=document.getElementById('memberMgmtToggle');
+let memberMgmtEnabled=false;
+try{memberMgmtEnabled=localStorage.getItem('ttt_member_mgmt')==='true';}catch(e){}
+function applyMemberMgmt(on){
+  memberMgmtEnabled=!!on;
+  document.documentElement.classList.toggle('member-mgmt-on',memberMgmtEnabled);
+  memberMgmtToggle.classList.toggle('active',memberMgmtEnabled);
+}
+applyMemberMgmt(memberMgmtEnabled);
+memberMgmtToggle.addEventListener('click',()=>{
+  applyMemberMgmt(!memberMgmtEnabled);
+  try{localStorage.setItem('ttt_member_mgmt',String(memberMgmtEnabled));}catch(e){}
 });
 function openLabsSettings(){
   labsSettingsOverlay.classList.remove('hidden');
@@ -21669,6 +21701,77 @@ window.addEventListener('mf-reminder-snapshot',refreshVisibleNavTodayRecords);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshVisibleNavTodayRecords();});
 setInterval(refreshVisibleNavTodayRecords,60000);
 
+/* ===============================
+   🔥 실험실 "회원 관리" 토글 — 메뉴 드로어의 "회원 명단" 버튼
+   Firestore 조회 없이, 아래 배열에 직접 박아둔 정적 데이터만 보여줌.
+   🔥 이 사이트는 정적으로 호스팅되는 공개 저장소라, 아래 배열에 적은 내용은
+   토글 여부와 무관하게 누구나 페이지 소스로 볼 수 있음(토글은 그저 메뉴에
+   버튼이 보이는지만 가림) — 민감한 개인정보는 넣지 말 것.
+================================ */
+const MEMBER_LIST_DATA = [
+  // { name: "이름" } 형태로 한 명씩 추가 — 순서대로 번호가 매겨짐
+];
+function renderMemberList(){
+  const ul=document.getElementById('memberListUl');
+  ul.innerHTML='';
+  if(!MEMBER_LIST_DATA.length){
+    ul.innerHTML='<div style="color:var(--c-text-secondary);font-size:13px;padding:14px 4px;">아직 등록된 회원이 없어요</div>';
+  }else{
+    const fragment=document.createDocumentFragment();
+    MEMBER_LIST_DATA.forEach(member=>{
+      const li=document.createElement('li');
+      li.textContent=member.name;
+      fragment.appendChild(li);
+    });
+    ul.appendChild(fragment);
+  }
+  document.getElementById('memberListCount').textContent=MEMBER_LIST_DATA.length?`${MEMBER_LIST_DATA.length}명`:'';
+}
+const memberListOverlay=document.getElementById('memberListOverlay');
+const memberListScreen=document.getElementById('memberListScreen');
+document.body.appendChild(memberListOverlay);
+let memberListCloseTimer=0,memberListToken=0;
+function openMemberList(){
+  closeNavDrawerInstant();clearTimeout(memberListCloseTimer);const token=++memberListToken;
+  renderMemberList();
+  document.getElementById('memberListBody').scrollTop=0;
+  memberListScreen.style.transition='none';memberListScreen.style.transform='translateX(100%)';
+  memberListOverlay.classList.remove('hidden');void memberListScreen.offsetHeight;
+  requestAnimationFrame(()=>{if(token!==memberListToken)return;memberListScreen.style.transition='';memberListScreen.style.transform='translateX(0)';memberListOverlay.focus({preventScroll:true});});
+}
+function closeMemberList(){
+  if(memberListOverlay.classList.contains('hidden'))return;
+  ++memberListToken;clearTimeout(memberListCloseTimer);
+  memberListScreen.style.transition='';memberListScreen.style.transform='translateX(100%)';
+  memberListCloseTimer=setTimeout(()=>{memberListOverlay.classList.add('hidden');document.getElementById('openNavDrawerBtn').focus({preventScroll:true});},matchMedia('(prefers-reduced-motion:reduce)').matches?0:300);
+}
+document.getElementById('navMemberListBtn').addEventListener('click',()=>{
+  closeNavDrawerInstant();openMemberList();
+});
+document.getElementById('memberListBack').addEventListener('click',closeMemberList);
+document.addEventListener('keydown',event=>{
+  if(memberListOverlay.classList.contains('hidden'))return;
+  if(event.key==='Escape'){event.preventDefault();closeMemberList();}
+  if(event.key==='Tab'){event.preventDefault();document.getElementById('memberListBack').focus();}
+});
+(()=>{
+ let start=null,dragging=false;
+ memberListScreen.addEventListener('touchstart',event=>{if(event.touches.length!==1||event.touches[0].clientX>30)return;start={x:event.touches[0].clientX,y:event.touches[0].clientY};dragging=false;},{passive:true});
+ memberListScreen.addEventListener('touchmove',event=>{
+  if(!start)return;if(event.touches.length!==1){finish(true);return;}
+  const dx=event.touches[0].clientX-start.x,dy=event.touches[0].clientY-start.y;
+  if(!dragging){if(Math.abs(dy)>Math.max(8,Math.abs(dx))||dx< -8){start=null;return;}if(dx<8)return;dragging=true;memberListScreen.style.transition='none';}
+  event.preventDefault();memberListScreen.style.transform=`translateX(${Math.max(0,dx)}px)`;
+ },{passive:false});
+ function finish(cancelled,event){
+  if(!start)return;const dx=event?.changedTouches?.[0]?.clientX-start.x;start=null;
+  if(!dragging)return;dragging=false;memberListScreen.style.transition='';
+  if(!cancelled&&dx>memberListScreen.clientWidth*.3)closeMemberList();else memberListScreen.style.transform='translateX(0)';
+ }
+ memberListScreen.addEventListener('touchend',event=>finish(false,event),{passive:true});
+ memberListScreen.addEventListener('touchcancel',()=>finish(true),{passive:true});
+})();
+
 // 🔥 "타일이 카드로 커지는" 매커니즘 — 원래 1RM 계산기 하나만을 위한 것이었는데
 // "3대 PR" 탭도 똑같이 동작하게 해달라는 요청으로 여러 탭이 같은 엔진을 공유하도록
 // 일반화함. 탭마다 다른 DOM(버튼/본문/유령 라벨 등)은 createCalcTile()이 만드는
@@ -22348,7 +22451,7 @@ document.addEventListener('keydown',event=>{
   document.addEventListener('touchstart',event=>{
     tracking=false;
     if(!homeModeHome.classList.contains('active') || !navDrawerOverlay.classList.contains('hidden') || event.touches.length!==1)return;
-    const overlays=['settingsOverlay','exerciseDexOverlay','mySpecOverlay','threeSummaryOverlay','myRoutineOverlay','dietOverlay','bodyweightOverlay','oneRMCalcOverlay','muscleFinderOverlay','whoForOverlay','homeSettingsOverlay','unitSettingsOverlay','restSettingsOverlay','labsSettingsOverlay','todayRecordsOverlay','inactivityOverlay'];
+    const overlays=['settingsOverlay','exerciseDexOverlay','mySpecOverlay','threeSummaryOverlay','myRoutineOverlay','dietOverlay','bodyweightOverlay','oneRMCalcOverlay','muscleFinderOverlay','whoForOverlay','homeSettingsOverlay','unitSettingsOverlay','restSettingsOverlay','labsSettingsOverlay','todayRecordsOverlay','memberListOverlay','inactivityOverlay'];
     if(document.documentElement.classList.contains('exercise-ref-modal-open') || overlays.some(id=>{const el=document.getElementById(id);return el&&!el.classList.contains('hidden');}))return;
     x=event.touches[0].clientX;y=event.touches[0].clientY;tracking=x<=30;
   },{passive:true});
@@ -22404,7 +22507,7 @@ document.addEventListener('keydown',event=>{
     "myRoutineOverlay", "myRoutinePastListOverlay", "myRoutineDetailOverlay",
     "myRoutineBuilderOverlay", "myRoutineRevealOverlay", "dietOverlay",
     "bodyweightOverlay", "oneRMCalcOverlay", "muscleFinderOverlay", "whoForOverlay",
-    "homeSettingsOverlay", "unitSettingsOverlay", "labsSettingsOverlay", "todayRecordsOverlay", "inactivityOverlay"
+    "homeSettingsOverlay", "unitSettingsOverlay", "labsSettingsOverlay", "todayRecordsOverlay", "memberListOverlay", "inactivityOverlay"
   ];
   function anyBlockingOverlayOpen(){
     if (navDrawerOverlay && !navDrawerOverlay.classList.contains('hidden')) return true;
