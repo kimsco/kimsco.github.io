@@ -631,8 +631,6 @@ html.menu-v2-on #navDrawer #navTodayRecordsOpen:not(.calculator-expanded){height
 .member-list li{counter-increment:member-row;display:flex;align-items:center;gap:12px;padding:14px 4px;font-size:15px;overflow:hidden;}
 .member-list li+li{border-top:1px solid rgba(255,255,255,.08);}
 .member-list li::before{content:counter(member-row);flex:none;width:24px;color:var(--c-text-secondary);font-size:13px;font-variant-numeric:tabular-nums;}
-.member-meta{color:var(--c-text-secondary);font-size:13px;white-space:nowrap;}
-.member-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 html.light-mode-on .member-list li+li{border-top-color:rgba(0,0,0,.08);}
 
 /* Brand section retains its own heading and separation from the tool cards. */
