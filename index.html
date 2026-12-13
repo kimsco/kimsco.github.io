@@ -13651,7 +13651,7 @@ const settingsHeaderName = document.getElementById("settingsHeaderName");
 const settingsHeaderSub = document.getElementById("settingsHeaderSub");
 
 /* ✅ 앱 버전 정의 — 의미 있는 수정/배포마다 올림(설정 화면에서 "최신 버전 받았는지" 확인용) */
-const APP_VERSION = "1.0.377";
+const APP_VERSION = "1.0.379";
 window.__startupUpdateReady=window.__prepareStartupUpdate(APP_VERSION);
 const appVersionDisplay = document.getElementById("appVersionDisplay");
 if (appVersionDisplay) {
@@ -21710,6 +21710,9 @@ setInterval(refreshVisibleNavTodayRecords,60000);
 ================================ */
 const MEMBER_LIST_DATA = [
   // { name: "이름" } 형태로 한 명씩 추가 — 순서대로 번호가 매겨짐
+  // 🔥 첫 줄(본인)은 renderMemberList()가 매번 열 때마다 "내 정보 수정"에 저장된
+  // userSpec.name으로 덮어씀 — 아래 "김무진"은 아직 이름을 저장 안 했을 때만
+  // 보이는 기본값(fallback)
   { name: "김무진" },
   { name: "오영택" },
   { name: "김동현" },
@@ -21725,7 +21728,7 @@ const MEMBER_LIST_DATA = [
   { name: "조지우" },
   { name: "김승우" },
   { name: "김건우" },
-  { name: "김대진" },
+  { name: "이름 없음" },
   { name: "김상효" },
   { name: "서정인" },
   { name: "권태호" },
@@ -21736,6 +21739,12 @@ const MEMBER_LIST_DATA = [
 function renderMemberList(){
   const ul=document.getElementById('memberListUl');
   ul.innerHTML='';
+  // 🔥 첫 줄(본인)은 "설정 > 내 정보 수정"에서 쓰는 이름과 항상 동기화 —
+  // 이름을 바꾸고 저장하면 다음에 회원 명단을 열 때 바로 반영됨
+  if(MEMBER_LIST_DATA[0] && typeof userSpec!=='undefined'){
+    const myName=(userSpec.name && userSpec.name.trim())||'김무진';
+    MEMBER_LIST_DATA[0].name=myName;
+  }
   if(!MEMBER_LIST_DATA.length){
     ul.innerHTML='<div style="color:var(--c-text-secondary);font-size:13px;padding:14px 4px;">아직 등록된 회원이 없어요</div>';
   }else{
