@@ -626,9 +626,13 @@ html.menu-v2-on #navDrawer #navTodayRecordsOpen:not(.calculator-expanded){height
 @media(prefers-reduced-motion:reduce){#todayRecordsScreen,#memberListScreen,#navTodayRecordsOpen{transition:none!important;}#navTodayRecordsOpen:active{transform:none;}}
 #memberListBody{padding:4px 4px 24px;}
 .member-list{list-style:none;padding:0;margin:0;counter-reset:member-row;}
-.member-list li{counter-increment:member-row;display:flex;align-items:center;gap:12px;padding:14px 4px;font-size:15px;}
+/* 🔥 부서/공장/이름을 각각 줄바꿈 없이 한 줄(일자)로 표시 — overflow:hidden으로
+   화면보다 긴 줄은 끝을 잘라냄(줄바꿈으로 두 줄 되는 것 방지) */
+.member-list li{counter-increment:member-row;display:flex;align-items:center;gap:12px;padding:14px 4px;font-size:15px;overflow:hidden;}
 .member-list li+li{border-top:1px solid rgba(255,255,255,.08);}
 .member-list li::before{content:counter(member-row);flex:none;width:24px;color:var(--c-text-secondary);font-size:13px;font-variant-numeric:tabular-nums;}
+.member-meta{color:var(--c-text-secondary);font-size:13px;white-space:nowrap;}
+.member-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 html.light-mode-on .member-list li+li{border-top-color:rgba(0,0,0,.08);}
 
 /* Brand section retains its own heading and separation from the tool cards. */
